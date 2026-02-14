@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Library</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background: #1a1a1a;
+            padding: 40px 20px;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .header h1 {
+            font-size: 48px;
+            font-weight: 300;
+            letter-spacing: 2px;
+            color: #f5f5f5;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #888;
+            font-size: 16px;
+        }
+
+        .upload-area {
+            border: 2px dashed #444;
+            border-radius: 16px;
+            padding: 60px 40px;
+            text-align: center;
+            background: rgba(255,255,255,0.03);
+            margin-bottom: 50px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #6c63ff;
+            background: rgba(108, 99, 255, 0.1);
+        }
+
+        .upload-area input {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.6;
+        }
+
+        .upload-text {
+            font-size: 20px;
+            color: #ccc;
+            margin-bottom: 10px;
+        }
+
+        .upload-subtext {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 10px;
+        }
+
+        .view-btn {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid #333;
+            color: #ccc;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .view-btn:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: #555;
+        }
+
+        .view-btn.active {
+            background: #6c63ff;
+            border-color: #6c63ff;
+            color: white;
+        }
+
+        .book-count {
+            color: #888;
+            font-size: 14px;
+        }
+
+        /* Grid View (Default) */
+        .library.grid-view {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 30px;
+        }
+
+        .book-item {
+            position: relative;
+            transition: transform 0.3s ease;
+        }
+
+        .book-item:hover {
+            transform: translateY(-8px);
+        }
+
+        .book-cover {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 2/3;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        .book-cover::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.3) 100%);
+        }
+
+        .book-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .book-placeholder {
+            padding: 30px;
+            text-align: center;
+            color: rgba(255,255,255,0.9);
+            font-size: 18px;
+            font-weight: 300;
+            z-index: 1;
+        }
+
+        .book-info {
+            text-align: center;
+        }
+
+        .book-title {
+            font-size: 16px;
+            font-weight: 500;
+            color: #f5f5f5;
+            margin-bottom: 8px;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .book-author {
+            font-size: 14px;
+            color: #888;
+            font-style: italic;
+        }
+
+        .book-format {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 4px 10px;
+            background: rgba(108, 99, 255, 0.2);
+            color: #a29bfe;
+            border-radius: 4px;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Shelf View */
+        .library.shelf-view {
+            display: flex;
+            flex-direction: column;
+            gap: 60px;
+        }
+
+        .shelf {
+            position: relative;
+        }
+
+        .shelf-books {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            padding-bottom: 20px;
+            scrollbar-width: thin;
+            scrollbar-color: #444 #222;
+        }
+
+        .shelf-books::-webkit-scrollbar {
+            height: 8px;
+        }
+
+        .shelf-books::-webkit-scrollbar-track {
+            background: #222;
+            border-radius: 4px;
+        }
+
+        .shelf-books::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 4px;
+        }
+
+        .shelf-books::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        .shelf::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #333 0%, #555 50%, #333 100%);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        .shelf-view .book-item {
+            flex: 0 0 180px;
+        }
+
+        .shelf-view .book-cover {
+            margin-bottom: 0;
+        }
+
+        .shelf-view .book-info {
+            display: none;
+        }
+
+        /* List View */
+        .library.list-view {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .list-view .book-item {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+            padding: 20px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: all 0.3s ease;
+        }
+
+        .list-view .book-item:hover {
+            background: rgba(255,255,255,0.06);
+            border-color: rgba(108, 99, 255, 0.3);
+            transform: none;
+        }
+
+        .list-view .book-cover {
+            width: 80px;
+            height: 120px;
+            aspect-ratio: unset;
+            margin: 0;
+            flex-shrink: 0;
+        }
+
+        .list-view .book-info {
+            text-align: left;
+            flex: 1;
+        }
+
+        .list-view .book-title {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        .list-view .book-author {
+            font-size: 16px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 100px 20px;
+            color: #555;
+        }
+
+        .empty-icon {
+            font-size: 96px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .empty-text {
+            font-size: 20px;
+            color: #666;
+        }
+
+        @media (max-width: 768px) {
+            .library.grid-view {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                gap: 20px;
+            }
+
+            .header h1 {
+                font-size: 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>MY LIBRARY</h1>
+            <p>A Personal Collection</p>
+        </div>
+
+        <div class="upload-area" id="uploadArea">
+            <label for="fileInput" style="cursor: pointer; display: block;">
+                <div class="upload-icon">📚</div>
+                <div class="upload-text">Add Books to Your Library</div>
+                <div class="upload-subtext">Drag and drop or click to browse</div>
+            </label>
+            <input type="file" id="fileInput" accept=".epub,.pdf,.mobi,.azw,.azw3" multiple>
+        </div>
+
+        <div class="controls">
+            <div class="book-count" id="bookCount">0 books</div>
+            <div class="view-toggle">
+                <button class="view-btn active" data-view="grid">Grid</button>
+                <button class="view-btn" data-view="shelf">Shelf</button>
+                <button class="view-btn" data-view="list">List</button>
+            </div>
+        </div>
+
+        <div class="library grid-view" id="library">
+            <div class="empty-state">
+                <div class="empty-icon">📖</div>
+                <div class="empty-text">Your library is empty. Add some books to get started!</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let books = [];
+        let currentView = 'grid';
+
+        const coverColors = [
+            'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+            'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+            'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+            'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+            'linear-gradient(135deg, #30cfd0 0%, #330867 100%)',
+            'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)',
+            'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)',
+            'linear-gradient(135deg, #ff6e7f 0%, #bfe9ff 100%)',
+            'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
+            'linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%)',
+            'linear-gradient(135deg, #fdcbf1 0%, #e6dee9 100%)',
+        ];
+
+        // Load books from localStorage
+        function loadBooks() {
+            const saved = localStorage.getItem('myLibrary');
+            if (saved) {
+                books = JSON.parse(saved);
+                renderLibrary();
+            }
+        }
+
+        // Save books to localStorage
+        function saveBooks() {
+            localStorage.setItem('myLibrary', JSON.stringify(books));
+        }
+
+        // Process uploaded files
+        function processFiles(files) {
+            Array.from(files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const book = {
+                        id: Date.now() + Math.random(),
+                        title: file.name.replace(/\.(epub|pdf|mobi|azw|azw3)$/i, ''),
+                        author: '',
+                        cover: e.target.result,
+                        format: file.name.split('.').pop().toUpperCase(),
+                        colorIndex: books.length % coverColors.length
+                    };
+                    books.push(book);
+                    saveBooks();
+                    renderLibrary();
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Render library based on current view
+        function renderLibrary() {
+            const library = document.getElementById('library');
+            const bookCount = document.getElementById('bookCount');
+            
+            bookCount.textContent = `${books.length} book${books.length !== 1 ? 's' : ''}`;
+
+            if (books.length === 0) {
+                library.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📖</div>
+                        <div class="empty-text">Your library is empty. Add some books to get started!</div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (currentView === 'shelf') {
+                renderShelfView(library);
+            } else {
+                renderGridOrListView(library);
+            }
+        }
+
+        function renderGridOrListView(library) {
+            library.innerHTML = books.map(book => {
+                const coverStyle = book.cover && book.cover.startsWith('data:image') 
+                    ? `<img src="${book.cover}" alt="${book.title}">` 
+                    : `<div class="book-placeholder" style="background: ${coverColors[book.colorIndex]}">${book.title}</div>`;
+
+                return `
+                    <div class="book-item" data-id="${book.id}">
+                        <div class="book-cover">${coverStyle}</div>
+                        <div class="book-info">
+                            <div class="book-title">${book.title}</div>
+                            ${book.author ? `<div class="book-author">${book.author}</div>` : ''}
+                            <div class="book-format">${book.format}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderShelfView(library) {
+            const booksPerShelf = 8;
+            const shelves = [];
+            
+            for (let i = 0; i < books.length; i += booksPerShelf) {
+                shelves.push(books.slice(i, i + booksPerShelf));
+            }
+
+            library.innerHTML = shelves.map(shelf => {
+                const shelfBooks = shelf.map(book => {
+                    const coverStyle = book.cover && book.cover.startsWith('data:image')
+                        ? `<img src="${book.cover}" alt="${book.title}">`
+                        : `<div class="book-placeholder" style="background: ${coverColors[book.colorIndex]}">${book.title}</div>`;
+
+                    return `
+                        <div class="book-item" data-id="${book.id}" title="${book.title}">
+                            <div class="book-cover">${coverStyle}</div>
+                            <div class="book-info">
+                                <div class="book-title">${book.title}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="shelf">
+                        <div class="shelf-books">${shelfBooks}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // File input handling
+        const fileInput = document.getElementById('fileInput');
+        const uploadArea = document.getElementById('uploadArea');
+
+        fileInput.addEventListener('change', (e) => {
+            processFiles(e.target.files);
+        });
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            processFiles(e.dataTransfer.files);
+        });
+
+        // View toggle
+        document.querySelectorAll('.view-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentView = btn.dataset.view;
+                
+                const library = document.getElementById('library');
+                library.className = `library ${currentView}-view`;
+                renderLibrary();
+            });
+        });
+
+        // Initialize
+        loadBooks();
+    </script>
+</body>
+</html>
